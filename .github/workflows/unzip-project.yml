@@ -1,0 +1,53 @@
+
+name: Extract Portfolio V5
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+        with:
+          ref: portfolio-v5-test
+
+      - name: Extract ZIP
+        run: |
+          mkdir -p /tmp/project
+          unzip -q portfolio-v5-source.zip -d /tmp/project
+
+          PACKAGE=$(find /tmp/project -name package.json -not -path '*/node_modules/*' | head -n 1)
+
+          if [ -z "$PACKAGE" ]; then
+            echo "package.json not found"
+            exit 1
+          fi
+
+          ROOT=$(dirname "$PACKAGE")
+          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+
+      - name: Replace project files
+        run: |
+          find . -mindepth 1 -maxdepth 1 \
+            ! -name '.git' \
+            ! -name '.github' \
+            ! -name 'portfolio-v5-source.zip' \
+            -exec rm -rf {} +
+
+          cp -a "$PROJECT_ROOT"/. .
+
+          find . -type f \( -name '.env' -o -name '.env.local' -o -name '.env.production' \) -delete
+          rm -f portfolio-v5-source.zip
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Replace source with Portfolio V5" || echo "No changes"
+          git push origin HEAD:portfolio-v5-test
