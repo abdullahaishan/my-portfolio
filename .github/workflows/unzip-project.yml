@@ -2,7 +2,9 @@
 name: Extract Portfolio V5
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - portfolio-v5-test
 
 permissions:
   contents: write
